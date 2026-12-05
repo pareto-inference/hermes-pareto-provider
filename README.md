@@ -1,7 +1,10 @@
 # Pareto Inference for Hermes Agent
 
-Adds **Pareto Inference** to the Hermes provider list: GLM 5.3 Flash, DeepSeek V4.1 Flash and
-MiMo V2.6 Flash, pay per token ([pricing](https://docs.paretoinference.com/pricing)).
+Adds **Pareto Inference** to the Hermes provider list: GLM 5.3 Flash, DeepSeek V4.1 Flash,
+Kimi K3.1 Pro and Amazon Ergo 1.0, pay per token ([pricing](https://docs.paretoinference.com/pricing)).
+
+Pareto turns on Kimi K3.1 Pro for each account. Until it is on for yours, a request for it returns
+HTTP 400 `model_coming_soon`.
 
 ## Install
 
@@ -31,6 +34,8 @@ auxiliary:
 - Maps `/reasoning` levels to Pareto's top-level `reasoning_effort` (`none` … `max`; `ultra`
   is sent as `max`). With no level set, Pareto's per-model default applies.
 - Accepts bare model names (`glm-5.3-flash`) and sends the `vendor/model` id the API requires.
+- Declares each model's context window, tool calling and reasoning, and image input where known:
+  Amazon Ergo 1.0 reads text only.
 
 ## Disclosure
 
