@@ -1,7 +1,7 @@
 """Pareto Inference model provider for Hermes Agent (https://paretoinference.com).
 
-GLM 5.3 Flash, DeepSeek V4.1 Flash and MiMo V2.6 Flash behind an OpenAI-compatible Chat
-Completions API. Every request must stream: a plain call is answered
+GLM 5.3 Flash, DeepSeek V4.1 Flash, Kimi K3.1 Pro and Amazon Ergo 1.0 behind an OpenAI-compatible
+Chat Completions API. Every request must stream: a plain call is answered
 HTTP 400 ``streaming_only``. Reasoning arrives in ``reasoning_content``.
 
 Registers one provider profile at import and nothing else: Hermes' own client sends the requests,
@@ -13,16 +13,26 @@ from typing import Any
 from providers import register_provider
 from providers.base import ProviderProfile
 
-PARETO_MODELS = ("z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash", "xiaomi/mimo-v2.6-flash")
+PARETO_MODELS = (
+    "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash", "moonshotai/kimi-k3.1-pro", "amazon/ergo-1.0",
+)
 _BARE_IDS = {model_id.split("/", 1)[1]: model_id for model_id in PARETO_MODELS}
 
 # docs.paretoinference.com/api-reference: top-level ``reasoning_effort`` levels. Hermes' extra top
 # level ``ultra`` is sent as ``max``.
 PARETO_EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
-# models.dev listed only GLM 5.3 Flash under ``pareto`` (2026-11-06); declaring all three keeps context-window
-# lookup off Hermes' 200K unknown-model default. Vision stays undeclared (unknown), not False.
-_CAPABILITIES = {"context_window": 1_000_000, "supports_tools": True, "supports_reasoning": True}
+# models.dev (2026-12-05) lists GLM 5.3 Flash and DeepSeek V4.1 Flash under ``pareto``, and Kimi K3.1 Pro
+# and Amazon Ergo 1.0 only under their makers (``moonshotai``, ``amazon-bedrock``), whose context windows
+# are taken here. Declaring all four keeps context-window lookup off Hermes' 200K unknown-model default.
+# Vision is declared where models.dev and Pareto's docs agree (Kimi K3.1 Pro reads images, Amazon Ergo 1.0
+# text only); elsewhere it stays undeclared (unknown), not False.
+_CAPABILITIES = {
+    "z-ai/glm-5.3-flash": {"context_window": 1_000_000},
+    "deepseek/deepseek-v4.1-flash": {"context_window": 1_000_000},
+    "moonshotai/kimi-k3.1-pro": {"context_window": 1_048_576, "supports_vision": True},
+    "amazon/ergo-1.0": {"context_window": 1_048_576, "supports_vision": False},
+}
 
 
 class ParetoProfile(ProviderProfile):
@@ -49,12 +59,18 @@ class ParetoProfile(ProviderProfile):
 
 register_provider(ParetoProfile(
     name="pareto", aliases=("pareto-inference", "paretoinference"), display_name="Pareto Inference",
-    description="Pareto Inference — GLM 5.3 Flash, DeepSeek V4.1 Flash, MiMo V2.6 Flash (pay per token)",
+    description=(
+        "Pareto Inference — GLM 5.3 Flash, DeepSeek V4.1 Flash, Kimi K3.1 Pro, Amazon Ergo 1.0"
+        " (pay per token)"
+    ),
     signup_url="https://paretoinference.com/dashboard", env_vars=("PARETO_API_KEY",),
     base_url="https://api.paretoinference.com/v1", auth_type="api_key", api_mode="chat_completions",
     models_dev_id="pareto", hostnames=("api.paretoinference.com",),
     supports_prompt_cache_key=True,
     default_aux_model="z-ai/glm-5.3-flash",
     fallback_models=PARETO_MODELS,
-    model_capabilities={model_id: dict(_CAPABILITIES) for model_id in PARETO_MODELS},
+    model_capabilities={
+        model_id: {"supports_tools": True, "supports_reasoning": True, **_CAPABILITIES[model_id]}
+        for model_id in PARETO_MODELS
+    },
 ))
